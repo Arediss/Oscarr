@@ -34,6 +34,11 @@
     "follow-redirects": ">=1.16.2",
     "picomatch": ">=4.0.4",
     "uuid": ">=14.0.0",
-    "postcss-selector-parser": "7.1.7"
+    "postcss-selector-parser": "7.1.8",
+    "effect": "3.22.6",
+    "glob": "15.0.14",
+    "readdir-glob": {
+      "minimatch": "^11.0.8"
+    }
   }
 }

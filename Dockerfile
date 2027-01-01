@@ -3,11 +3,11 @@
 # allowed to run one is named explicitly below, so a compromised transitive dep cannot execute
 # anything during the build.
 # Pin the multi-platform index; refresh deliberately to pick up base-image updates.
-ARG WOLFI=cgr.dev/chainguard/wolfi-base@sha256:88a20e2d017bd20cdc0cb3910de603e7bea9512a6c351a8dd3c9df212ab03d73
+ARG WOLFI=cgr.dev/chainguard/wolfi-base@sha256:24f549a7fcace88e69b9557941168c74645688ecc4acf7fb6d734a6b74e9019d
 
 # ── Stage 1: Build ──
 FROM ${WOLFI} AS builder
-RUN apk add --no-cache nodejs-22 npm
+RUN apk add --no-cache nodejs-24 npm
 WORKDIR /app
 
 # Install dependencies (leverage Docker cache)
@@ -44,12 +44,12 @@ RUN npm run build --workspace=packages/frontend
 # ── Stage 2: Production ──
 FROM ${WOLFI}
 
-# nodejs-22 pinned to the same major the bundle targets — better-sqlite3 and bcrypt ship
+# nodejs-24 pinned to the same major the bundle targets — better-sqlite3 and bcrypt ship
 # prebuilds per Node ABI, so a runtime major bump silently breaks them.
 # tini = PID 1 init (signal forwarding + zombie reaping).
 # su-exec = drop from root → oscarr in the entrypoint after chowning /data.
 # wget = HEALTHCHECK binary.
-RUN apk add --no-cache nodejs-22 npm tini su-exec wget
+RUN apk add --no-cache nodejs-24 npm tini su-exec wget
 
 # Create the non-root user BEFORE any COPY so --chown=oscarr:oscarr on the COPY lines
 # bakes ownership into each layer without a 300+ MB post-copy `chown -R`.

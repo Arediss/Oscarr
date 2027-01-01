@@ -4,7 +4,7 @@ The recommended way to run Oscarr is with Docker — see the README's *Quick Sta
 
 ## Prerequisites
 
-- Node.js 22 LTS (22.19.0 or newer in the 22.x series, as used by CI and Docker)
+- Node.js 26 LTS (as used by CI and Docker)
 - npm 11
 - A media server (Plex, Jellyfin, or Emby — optional, can be added later)
 - A TMDB API key (optional — a built-in read-access token is provided)

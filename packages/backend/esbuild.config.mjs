@@ -12,7 +12,7 @@ await build({
   entryPoints: ['src/index.ts'],
   bundle: true,
   platform: 'node',
-  target: 'node24',
+  target: 'node26',
   format: 'esm',
   outfile: 'dist/server.js',
   // esbuild emits `import { createRequire } from 'module'` shims for CJS-native deps (archiver

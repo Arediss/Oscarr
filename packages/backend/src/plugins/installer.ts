@@ -131,21 +131,17 @@ async function fetchPinned(url: string, label: string): Promise<Awaited<ReturnTy
  */
 async function verifyChecksum(archiveUrl: string, archivePath: string): Promise<void> {
   // Echoed into the four warnings below, and it comes from a registry-supplied URL: a newline in
-  // it would forge log lines.
-  //
-  // KEEP this exact shape, copied from plugins/engine.ts because that one is accepted: two
-  // single-character `.replace()` calls, last in the chain. A `[\r\n]` character class and a
-  // trailing `.slice()` sanitize just as well at runtime, and CodeQL kept reporting all four
-  // warnings anyway — its recognition is literal about both the pattern and the position.
+  // it would forge log lines. Removed rather than replaced by a space: CodeQL only recognises the
+  // removal as a fix.
   const filename = (archiveUrl.split('/').pop()?.split('?')[0] ?? '')
     .slice(0, 120)
-    .replace(/\n/g, ' ')
-    .replace(/\r/g, ' ');
+    .replace(/\n/g, '')
+    .replace(/\r/g, '');
   let res: Awaited<ReturnType<typeof undiciFetch>>;
   try {
     res = await fetchPinned(`${archiveUrl}.sha256`, 'PluginChecksum');
   } catch (err) {
-    const why = String(err).slice(0, 200).replace(/\n/g, ' ').replace(/\r/g, ' ');
+    const why = String(err).slice(0, 200).replace(/\n/g, '').replace(/\r/g, '');
     console.warn(`[PluginInstall] checksum unreachable for ${filename}: ${why} — installing unverified`);
     return;
   }

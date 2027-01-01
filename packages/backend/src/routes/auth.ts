@@ -9,7 +9,7 @@ import type { AuthHelpers } from '../providers/types.js';
 import { getPermissionsForRole } from '../middleware/rbac.js';
 import { refreshUserAvatar } from '../utils/avatarSource.js';
 import { setAuthCookie } from '../utils/authCookie.js';
-import { requestReset, consumeReset, isResetEnabled } from '../services/passwordReset.js';
+import { requestReset, consumeReset } from '../services/passwordReset.js';
 import { encryptSecretValue } from '../utils/secrets.js';
 
 /** Session issuing + provider find-or-create, shared by the auth routes and by the install

@@ -110,53 +110,44 @@ export function decryptField(stored: string): string {
 }
 
 /**
- * Note for every loop below: each one opens by skipping `__proto__`, `constructor` and
- * `prototype` by name.
- *
- * These functions rebuild a blob key by key, and those blobs arrive from request bodies: a field
- * literally named `__proto__` would reshape the accumulator rather than be stored in it.
- *
- * The comparison is written out five times on purpose. A `Set` and a small `isSafeKey()` helper
- * read better and behave identically, and CodeQL went on reporting all three writes anyway: its
- * dataflow does not follow the negation out through a helper. Repetition here buys a scanner that
- * can see the guard.
+ * Rebuild a blob field by field. These blobs arrive from request bodies, so a field literally named
+ * `__proto__` must not reshape the result: the three prototype names are dropped, and
+ * `Object.fromEntries` defines own properties where `out[key] = value` would assign them.
  */
+function mapFields<V>(blob: Record<string, V>, map: (key: string, value: V) => V): Record<string, V> {
+  return Object.fromEntries(
+    Object.entries(blob)
+      .filter(([key]) => key !== '__proto__' && key !== 'constructor' && key !== 'prototype')
+      .map(([key, value]) => [key, map(key, value)]),
+  );
+}
+
 /** Encrypt every sensitive field of an arbitrary JSON blob. Same field-name convention as
  *  services, so `AuthProviderSettings.config` (Discord client secret), a notification
  *  provider's `settings` (Discord webhook, Telegram bot token) and any future blob are covered
  *  by one rule. Non-string values (toggles, numbers) pass through untouched. Idempotent. */
 export function encryptSecretFields<T extends Record<string, unknown>>(blob: T): T {
-  const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(blob)) {
-    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
-    out[key] = (typeof value === 'string' && value && !isEncrypted(value) && isSensitiveKey(key))
+  return mapFields<unknown>(blob, (key, value) => (
+    (typeof value === 'string' && value && !isEncrypted(value) && isSensitiveKey(key))
       ? encryptField(value)
-      : value;
-  }
-  return out as T;
+      : value
+  )) as T;
 }
 
 /** Inverse of `encryptSecretFields`. Values that fail to decrypt collapse to '' rather than
  *  leaking ciphertext into an admin form — same contract as `decryptServiceConfig`. */
 export function decryptSecretFields<T extends Record<string, unknown>>(blob: T): T {
-  const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(blob)) {
-    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
-    if (typeof value !== 'string' || !isEncrypted(value)) {
-      out[key] = value;
-      continue;
-    }
+  return mapFields<unknown>(blob, (key, value) => {
+    if (typeof value !== 'string' || !isEncrypted(value)) return value;
     try {
-      out[key] = decryptField(value);
+      return decryptField(value);
     } catch (err) {
       console.error(`[secrets] decrypt failed for key "${key}":`, (err as Error).message);
-      out[key] = '';
+      return '';
     }
-  }
-  return out as T;
+  }) as T;
 }
 
-/** Encrypt a standalone secret column (no field name to key off). Idempotent; empty stays empty. */
 /**
  * Merge an incoming settings blob onto the one already stored, refusing the one write that cannot
  * be undone: an empty incoming secret replacing a non-empty stored one.
@@ -174,20 +165,18 @@ export function mergeSecretFields(
   stored: Record<string, unknown>,
   patch: Record<string, unknown>,
 ): Record<string, unknown> {
-  const incoming: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(patch)) {
-    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+  const incoming = Object.fromEntries(Object.entries(patch).filter(([key, value]) => {
     const clearingASecret = isSensitiveKey(key) && (value === '' || value == null);
     const hasStoredValue = typeof stored[key] === 'string' && stored[key] !== '';
-    if (clearingASecret && hasStoredValue) continue;
-    incoming[key] = value;
-  }
+    return !(clearingASecret && hasStoredValue);
+  }));
   return { ...stored, ...encryptSecretFields(incoming) };
 }
 
+/** Encrypt a standalone secret column (no field name to key off). Idempotent; empty stays empty. */
 export function encryptSecretValue(plain: string | null | undefined): string | null {
-  if (!plain) return plain ?? null;
-  return isEncrypted(plain) ? plain : encryptField(plain);
+  if (plain == null) return null;
+  return plain && !isEncrypted(plain) ? encryptField(plain) : plain;
 }
 
 /** Read a standalone secret column. Plaintext (pre-migration rows) passes through; an
@@ -207,16 +196,7 @@ export function decryptSecretValue(stored: string | null | undefined): string | 
 /** Encrypt every sensitive field that isn't already encrypted. Idempotent — fields already
  *  carrying the `enc:v1:` prefix are passed through. */
 export function encryptServiceConfig(config: Record<string, string>): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const [key, value] of Object.entries(config)) {
-    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
-    if (typeof value !== 'string' || !value || isEncrypted(value) || !isSensitiveKey(key)) {
-      out[key] = value;
-      continue;
-    }
-    out[key] = encryptField(value);
-  }
-  return out;
+  return encryptSecretFields(config);
 }
 
 /** Decrypt every `enc:v1:`-prefixed field. Plaintext fields pass through unchanged so legacy
@@ -226,21 +206,7 @@ export function encryptServiceConfig(config: Record<string, string>): Record<str
  *  re-enters them. Triggers in practice when restoring a backup encrypted with a different
  *  `OSCARR_SECRET_KEY` (cross-env DB clone, key rotation, lost key). */
 export function decryptServiceConfig(config: Record<string, string>): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const [key, value] of Object.entries(config)) {
-    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
-    if (typeof value !== 'string' || !isEncrypted(value)) {
-      out[key] = value;
-      continue;
-    }
-    try {
-      out[key] = decryptField(value);
-    } catch (err) {
-      console.error(`[secrets] decrypt failed for key "${key}":`, (err as Error).message);
-      out[key] = '';
-    }
-  }
-  return out;
+  return decryptSecretFields(config);
 }
 
 /** True when any sensitive `enc:v1:`-prefixed field can't be decrypted with the loaded master

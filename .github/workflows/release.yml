@@ -50,7 +50,7 @@ jobs:
       - name: Validate source commit
         run: '[[ "$SOURCE_SHA" =~ ^[0-9a-fA-F]{40}$ ]]'
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.SOURCE_SHA }}
 
@@ -208,7 +208,7 @@ jobs:
       security-events: write
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.SOURCE_SHA }}
 
@@ -251,7 +251,7 @@ jobs:
       digest: ${{ steps.manifest.outputs.digest }}
       first_tag: ${{ steps.manifest.outputs.first_tag }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.SOURCE_SHA }}
 
@@ -344,7 +344,7 @@ jobs:
       attestations: write  # attach SBOM as an attestation
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.SOURCE_SHA }}
 

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Play } from 'lucide-react';
+import { ExternalLink, Play } from 'lucide-react';
 import { PluginSlot } from '@/plugins/PluginSlot';
 import ActionButton from '@/components/ActionButton';
 import { MediaMetaBar } from '@/components/media/MediaMetaBar';
@@ -8,8 +8,8 @@ import CriteriaPicker from './CriteriaPicker';
 import { LanguageTags } from '@/components/media/LanguageTags';
 import type { ButtonState } from '@/utils/resolveButtonState';
 import { Link } from 'react-router-dom';
-import { ExternalLink } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { usePluginUI } from '@/plugins/usePlugins';
 
 interface Props {
   onBrowseSeasons?: () => void;
@@ -55,9 +55,11 @@ export function MediaInfoColumn({
 }: Readonly<Props>) {
   const { t } = useTranslation();
   const { isAdmin } = useAuth();
+  const { contributions: pluginTabs } = usePluginUI('admin.tabs');
 
   // Deep link into the plugin that manages this title. Only rendered when the media is actually
-  // tracked by an *arr and the viewer can reach the admin area — a dead link is worse than none.
+  // tracked by an *arr, its plugin is enabled and the viewer can reach the admin area — a dead
+  // link is worse than none.
   const arrPlugin = type === 'movie'
     ? (dbMedia?.radarrId ? { id: 'radarr', param: 'movieId', value: dbMedia.radarrId, label: t('media.open_in_radarr') } : null)
     : (dbMedia?.sonarrId ? { id: 'sonarr', param: 'seriesId', value: dbMedia.sonarrId, label: t('media.open_in_sonarr') } : null);
@@ -129,6 +131,16 @@ export function MediaInfoColumn({
             <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-ndp-danger/10 border border-ndp-danger/20 text-ndp-danger text-sm animate-fade-in">
               {requestError}
             </div>
+          )}
+
+          {isAdmin && arrPlugin && pluginTabs.some((tab) => tab.pluginId === arrPlugin.id) && (
+            <Link
+              to={`/admin?tab=plugin:${arrPlugin.id}&${arrPlugin.param}=${arrPlugin.value}`}
+              className="btn-secondary flex items-center gap-2"
+            >
+              <ExternalLink className="w-4 h-4" />
+              {arrPlugin.label}
+            </Link>
           )}
 
           {/* Plugin hook: media detail actions */}

@@ -3,7 +3,7 @@
 # allowed to run one is named explicitly below, so a compromised transitive dep cannot execute
 # anything during the build.
 # Pin the multi-platform index; refresh deliberately to pick up base-image updates.
-ARG WOLFI=cgr.dev/chainguard/wolfi-base@sha256:24f549a7fcace88e69b9557941168c74645688ecc4acf7fb6d734a6b74e9019d
+ARG WOLFI=cgr.dev/chainguard/wolfi-base@sha256:b21adfae7b9dbb0d111b082ad484b38ec007d86b3bdc5b67b2bdeafbeebb82d1
 
 # ── Stage 1: Build ──
 FROM ${WOLFI} AS builder

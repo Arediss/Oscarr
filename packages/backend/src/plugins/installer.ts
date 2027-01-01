@@ -265,7 +265,7 @@ export async function installPluginFromUrl(url: string): Promise<InstalledPlugin
       // anywhere readable on disk (arbitrary code execution). Also refuse absolute paths and
       // `..` segments so a crafted archive can't write outside the extraction root.
       filter: (path, entry) => {
-        // tar@7 types the filter as Stats | ReadEntry; for extract we only ever see ReadEntry,
+        // tar types the filter as Stats | ReadEntry; for extract we only ever see ReadEntry,
         // and Stats happens to expose the same membership test for our shape guard.
         const type = 'type' in entry ? entry.type : null;
         if (type !== 'File' && type !== 'Directory') return false;

@@ -70,7 +70,7 @@ describe('link to the *arr manager', () => {
   it.each([
     ['the viewer is not an admin', () => { viewer.isAdmin = false; }, { sonarrId: 7 }],
     ['the plugin is not enabled', () => { viewer.pluginTabs = [{ pluginId: 'radarr' }]; }, { sonarrId: 7 }],
-    ['no *arr tracks the title', () => {}, {}],
+    ['no *arr tracks the title', () => { /* viewer stays an admin with both plugins */ }, {}],
   ])('is hidden when %s', (_reason, arrange, dbMedia) => {
     arrange();
     expect(render({ dbMedia })).not.toContain('/admin?tab=plugin');
